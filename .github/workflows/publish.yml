@@ -1,0 +1,57 @@
+name: Publish to Jekyll Blog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - 'images/**'
+
+jobs:
+  convert-and-publish:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout writeups repo
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Run conversion script
+        run: |
+          python scripts/convert.py
+          echo "Conversion complete!"
+          ls -la converted/
+      
+      - name: Checkout Jekyll repo
+        uses: actions/checkout@v3
+        with:
+          repository: nicetrykiddo/writeups
+          token: ${{ secrets.JEKYLL_PAT }}
+          path: jekyll-repo
+      
+      - name: Copy converted files
+        run: |
+          # Copy posts
+          mkdir -p jekyll-repo/_posts
+          cp -r converted/_posts/* jekyll-repo/_posts/
+          
+          # Copy images
+          mkdir -p jekyll-repo/assets/img/posts
+          if [ -d "converted/assets/img/posts" ]; then
+            cp -r converted/assets/img/posts/* jekyll-repo/assets/img/posts/
+          fi
+      
+      - name: Commit and push to Jekyll repo
+        run: |
+          cd jekyll-repo
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+          git add .
+          git diff --quiet && git diff --staged --quiet || git commit -m "Auto-publish from writeups [$(date +'%Y-%m-%d %H:%M:%S')]"
+          git push

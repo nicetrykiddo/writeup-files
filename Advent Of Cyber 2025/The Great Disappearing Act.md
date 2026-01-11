@@ -6,7 +6,7 @@
 it was pretty clear from this line 
 
 ```
-This challenge is unlocked by finding the Side Quest key in [Advent of Cyber Day 1](https://tryhackme.com/jr/linuxcli-aoc2025-o1fpqkvxti). If you have been savvy enough to find it, you can unlock the machine by visiting `10.49.148.92:21337` and entering your key. Happy Side Questing!
+This challenge is unlocked by finding the Side Quest key in [Advent of Cyber Day 1](https://tryhackme.com/jr/linuxcli-aoc2025-o1fpqkvxti). If you have been savvy enough to find it, you can unlock the machine by visiting `10.49.163.140:21337` and entering your key. Happy Side Questing!
 ```
 
 that we had to find the key from the day1 aoc25
@@ -214,16 +214,16 @@ dir/sq1.png
 we get the `sq1.png` then i switched to root via mcskidy and moved the file to `/home/ubuntu/Desktop` and view it
 ![[sq1.png]]
 `now_you_see_me`
-entering it on `10.49.137.191:21337`
+entering it on `10.49.163.140:21337`
 
 # Flag 1
 
 then i started scanning with nmap for open ports for the ip
 
 ```
-$ sudo nmap -p- 10.49.137.191 
+$ sudo nmap -p- 10.49.163.140
 Starting Nmap 7.98 ( https://nmap.org ) at 2026-01-06 08:08 -0500
-Nmap scan report for 10.49.137.191
+Nmap scan report for 10.49.163.140
 Host is up (0.028s latency).
 Not shown: 65524 closed tcp ports (reset)
 PORT      STATE    SERVICE

@@ -83,7 +83,7 @@ there we go i then exported the sq2.png to the ssh machine and then using scp tr
 
 ```bash
 ┌──(kali㉿kali)-[~]
-└─$ scp ubuntu@10.49.154.172:/home/ubuntu/sq2.png .   
+└─$ scp ubuntu@10.49.177.204:/home/ubuntu/sq2.png .   
 ubuntu@10.49.154.172's password: 
 sq2.png                                               100%  409KB   1.3MB/s   00:00
 ```
@@ -665,7 +665,7 @@ Host: localhost
 Connection: close
 ```
 
-then i went to `http://10.48.187.42/7ln6Z1X9EF`
+then i went to `http://10.49.177.204/7ln6Z1X9EF`
 and there was my foothold.txt with my flag
 ```
 Index of /7ln6Z1X9EF
@@ -674,7 +674,7 @@ Index of /7ln6Z1X9EF
 [PARENTDIR]	Parent Directory	 	- 	 
 [ ]	4.2.0-R1-1337-server.zip	2025-12-02 07:12 	5.2M	 
 [TXT]	foothold.txt	2025-12-02 07:24 	37 	 
-Apache/2.4.58 (Ubuntu) Server at 10.48.187.42 Port 80
+Apache/2.4.58 (Ubuntu) Server at 10.49.177.204 Port 80
 ```
 
 foothold.txt read: `THM{byp4ss_and_pack_is_pwn_you_n33d}`
@@ -702,7 +702,7 @@ then i checked port 9004 which resulted in
 
 ```bash
 ┌──(kali㉿kali)-[~]
-└─$ nc 10.48.187.42 9004
+└─$ nc 10.49.177.204 9004
 Payload Storage Malhare's
 Version 4.2.0
 [1] C:
