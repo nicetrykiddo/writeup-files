@@ -149,8 +149,9 @@ def process_markdown_file(file_path):
     else:
         title = file_path.stem.replace('-', ' ').title()
     
-    # Create slug for this post
-    post_slug = slugify(title)
+    # Create slug from the actual filename (not title)
+    # This ensures image folder matches the markdown filename
+    post_slug = slugify(file_path.stem)
     
     # Convert images
     content = convert_obsidian_images(content, file_path, post_slug)
