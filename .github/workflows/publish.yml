@@ -49,8 +49,10 @@ jobs:
       - name: Commit and push to Jekyll repo
         run: |
           cd jekyll-repo
-          git config user.name "GitHub Action"
-          git config user.email "action@github.com"
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
           git add .
-          git diff --quiet && git diff --staged --quiet || git commit -m "Auto-publish from writeups [$(date +'%Y-%m-%d %H:%M:%S')]"
+          if ! git diff --cached --quiet; then
+            git commit -m "publish: sync writeups (${GITHUB_SHA::7})"
+          fi
           git push
