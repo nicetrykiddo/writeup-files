@@ -134,10 +134,27 @@ def process_markdown_file(file_path, force=False):
             if yaml:
                 try:
                     parsed = yaml.safe_load(fm_text)
-                    if isinstance(parsed, (dict, type(None))):
+                    if isinstance(parsed, dict):
                         parsed_fm = parsed
                 except Exception:
                     parsed_fm = None
+            else:
+                # Fallback simple extractor when PyYAML isn't installed on the runner.
+                # Extract only `title` and `slug` if present using regex.
+                simple = {}
+                m = re.search(r'(?mi)^\s*title\s*:\s*(.+)$', fm_text)
+                if m:
+                    val = m.group(1).strip()
+                    if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                        val = val[1:-1]
+                    simple['title'] = val
+                m = re.search(r'(?mi)^\s*slug\s*:\s*(.+)$', fm_text)
+                if m:
+                    val = m.group(1).strip()
+                    if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                        val = val[1:-1]
+                    simple['slug'] = val
+                parsed_fm = simple if simple else None
 
     # Extract Obsidian tags from the body (not from frontmatter)
     obsidian_tags = extract_obsidian_tags(body)
