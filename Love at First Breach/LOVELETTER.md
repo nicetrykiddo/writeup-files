@@ -11,7 +11,7 @@ tags:
   - api
 ---
 ---
-- **Challenge:** Love Adventure
+- **Challenge:** LOVELETTER.exe
 - **Category:** Forensics
 - **Difficulty:** Hard
 - **Flag:** `THM{l0v3_l3tt3r_fr0m_th3_90s_xoxo}`
