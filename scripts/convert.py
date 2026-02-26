@@ -102,7 +102,7 @@ def create_yaml_frontmatter(title, tags, date=None):
     fm = {'title': title, 'date': date, 'categories': categories, 'tags': tags}
     if yaml:
         try:
-            dumped = yaml.safe_dump(fm, default_flow_style=True, sort_keys=False)
+            dumped = yaml.safe_dump(fm, default_flow_style=False, sort_keys=False)
             return '---\n' + dumped + '---\n\n'
         except Exception:
             pass
@@ -183,8 +183,8 @@ def process_markdown_file(file_path, force=False):
     converted_body = convert_obsidian_images(body, file_path, post_slug)
 
     # Decide frontmatter handling
-    if fm_block and not force:
-        # Keep user's frontmatter, don't overwrite
+    if fm_block:
+        # Preserve the user's original frontmatter (do not overwrite)
         final_content = fm_block + converted_body
     else:
         # Generate frontmatter (either because none existed or force=True)
