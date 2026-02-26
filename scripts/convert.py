@@ -102,7 +102,7 @@ def create_yaml_frontmatter(title, tags, date=None):
     fm = {'title': title, 'date': date, 'categories': categories, 'tags': tags}
     if yaml:
         try:
-            dumped = yaml.safe_dump(fm, default_flow_style=True, sort_keys=False)
+            dumped = yaml.safe_dump(fm, default_flow_style=False, sort_keys=False)
             return '---\n' + dumped + '---\n\n'
         except Exception:
             pass
@@ -123,12 +123,21 @@ def process_markdown_file(file_path, force=False):
     
     with open(file_path, 'r', encoding='utf-8') as f:
         content = f.read()
-    # Detect existing YAML frontmatter (on original content)
-    has_fm, fm_text, parsed_fm = detect_yaml_frontmatter(content)
-    if has_fm:
-        fm_block, body = split_frontmatter(content)
-    else:
-        fm_block, body = None, content
+    # Prefer split_frontmatter which extracts a leading YAML block reliably
+    fm_block, body = split_frontmatter(content)
+    parsed_fm = None
+    fm_text = None
+    if fm_block:
+        lines = fm_block.splitlines()
+        if len(lines) >= 3:
+            fm_text = '\n'.join(lines[1:-1])
+            if yaml:
+                try:
+                    parsed = yaml.safe_load(fm_text)
+                    if isinstance(parsed, (dict, type(None))):
+                        parsed_fm = parsed
+                except Exception:
+                    parsed_fm = None
 
     # Extract Obsidian tags from the body (not from frontmatter)
     obsidian_tags = extract_obsidian_tags(body)
@@ -153,7 +162,7 @@ def process_markdown_file(file_path, force=False):
     body = '\n'.join(cleaned_lines).strip()
 
     # Determine title: prefer frontmatter title if present, else first heading or filename
-    if has_fm and parsed_fm and isinstance(parsed_fm, dict) and 'title' in parsed_fm:
+    if parsed_fm and isinstance(parsed_fm, dict) and 'title' in parsed_fm:
         title = str(parsed_fm['title'])
     else:
         title_match = re.search(r'^#\s+(.+)$', body, re.MULTILINE)
@@ -163,7 +172,7 @@ def process_markdown_file(file_path, force=False):
             title = file_path.stem.replace('-', ' ').title()
     
     stem_stripped = re.sub(r'^\d{4}-\d{2}-\d{2}[-_]?','', file_path.stem)
-    if has_fm and parsed_fm and isinstance(parsed_fm, dict) and 'slug' in parsed_fm:
+    if parsed_fm and isinstance(parsed_fm, dict) and 'slug' in parsed_fm:
         post_slug = slugify(str(parsed_fm['slug']))
     elif title:
         post_slug = slugify(title)
@@ -174,8 +183,8 @@ def process_markdown_file(file_path, force=False):
     converted_body = convert_obsidian_images(body, file_path, post_slug)
 
     # Decide frontmatter handling
-    if fm_block and not force:
-        # Keep user's frontmatter, don't overwrite
+    if fm_block:
+        # Preserve the user's original frontmatter (do not overwrite)
         final_content = fm_block + converted_body
     else:
         # Generate frontmatter (either because none existed or force=True)
