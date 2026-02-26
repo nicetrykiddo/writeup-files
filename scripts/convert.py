@@ -259,11 +259,18 @@ def process_markdown_file(file_path, force=False):
         else:
             title = file_path.stem.replace('-', ' ').title()
     
-    # Create slug from the actual filename (not title)
-    # This ensures image folder matches the markdown filename
-    post_slug = slugify(file_path.stem)
-    
-    # Convert images in the body
+    # Determine slug for output (prefer frontmatter `slug`, then title,
+    # then filename with any leading YYYY-MM-DD- stripped). This produces
+    # filenames without a date prefix and keeps image folders stable.
+    stem_stripped = re.sub(r'^\d{4}-\d{2}-\d{2}[-_]?','', file_path.stem)
+    if has_fm and parsed_fm and isinstance(parsed_fm, dict) and 'slug' in parsed_fm:
+        post_slug = slugify(str(parsed_fm['slug']))
+    elif title:
+        post_slug = slugify(title)
+    else:
+        post_slug = slugify(stem_stripped)
+
+    # Convert images in the body using the computed slug
     converted_body = convert_obsidian_images(body, file_path, post_slug)
 
     # Decide frontmatter handling
@@ -275,9 +282,8 @@ def process_markdown_file(file_path, force=False):
         frontmatter = create_yaml_frontmatter(title, obsidian_tags)
         final_content = frontmatter + converted_body
     
-    # Create output filename (Jekyll naming: YYYY-MM-DD-title.md)
-    date_prefix = datetime.now().strftime("%Y-%m-%d")
-    output_filename = f"{date_prefix}-{post_slug}.md"
+    # Create output filename (slug-only, no date prefix)
+    output_filename = f"{post_slug}.md"
     output_path = OUTPUT_DIR / "_posts" / output_filename
     
     # Ensure output directory exists
