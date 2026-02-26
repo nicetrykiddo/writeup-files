@@ -1,4 +1,47 @@
 #!/usr/bin/env python3
+import re
+import sys
+from pathlib import Path
+
+SRC = Path('.')
+OUT = Path('converted') / '_posts'
+PATTERNS = ['Advent Of Cyber 2025/*.md','Love at First Breach/*.md']
+
+def slugify(s):
+    s = s.lower()
+    s = re.sub(r"[^a-z0-9\s-]","",s)
+    s = re.sub(r"[\s-]+","-",s)
+    return s.strip('-')
+
+OUT.mkdir(parents=True, exist_ok=True)
+
+files = []
+for p in PATTERNS:
+    files += list(SRC.glob(p))
+if not files:
+    files = list(SRC.rglob('*.md'))
+
+for fp in files:
+    txt = fp.read_text(encoding='utf-8')
+    m = re.search(r"^---\s*\n(.*?)\n---\s*\n", txt, re.S)
+    if not m:
+        print(f"skip (no frontmatter): {fp}")
+        continue
+    fm = m.group(1)
+    t = re.search(r"(?mi)^\s*title\s*:\s*(.+)$", fm)
+    if not t:
+        print(f"skip (no title in frontmatter): {fp}")
+        continue
+    title = t.group(1).strip()
+    if (title[0] == title[-1]) and title[0] in ('"', "'"):
+        title = title[1:-1]
+    name = slugify(title) + '.md'
+    outp = OUT / name
+    outp.write_text(txt, encoding='utf-8')
+    print(f"wrote: {outp}")
+
+print('done')
+#!/usr/bin/env python3
 import os, re, shutil, argparse
 from datetime import datetime
 from pathlib import Path
