@@ -26,11 +26,13 @@ IMAGES_DEST = OUTPUT_DIR / "assets" / "img" / "posts"
 # Files/folders to process (add your writeup folders here)
 INCLUDE_PATTERNS = [
     "Advent Of Cyber 2025/*.md",
-    # "Jr. Pentester/*.md",
+    "Love at First Breach/*.md",
 ]
 
 # Files to exclude
-EXCLUDE_FILES = ["README.md", "TODO.md"]
+EXCLUDE_FILES = ["README.md", "TODO.md", ".gitignore"]
+# Top-level directories to ignore when scanning for markdown files
+EXCLUDE_DIRS = {'.github', '.obsidian', 'images', 'scripts', '.git', 'converted'}
 
 def extract_obsidian_tags(content):
     """Extract Obsidian tags from #tag format at top of file"""
@@ -315,6 +317,28 @@ def main():
         for file_path in SOURCE_DIR.glob(pattern):
             if file_path.name not in EXCLUDE_FILES:
                 files_to_process.append(file_path)
+    # If patterns are provided, use them. Patterns may include '**' for recursion.
+    for pattern in INCLUDE_PATTERNS:
+        for file_path in SOURCE_DIR.glob(pattern):
+            if not file_path.is_file():
+                continue
+            # Skip excluded filenames and files inside excluded dirs
+            if file_path.name in EXCLUDE_FILES:
+                continue
+            if any(part in EXCLUDE_DIRS for part in file_path.parts):
+                continue
+            files_to_process.append(file_path)
+
+    # If no files found and user likely wants all markdowns, fall back to recursive scan
+    if not files_to_process:
+        for file_path in SOURCE_DIR.rglob('*.md'):
+            if not file_path.is_file():
+                continue
+            if file_path.name in EXCLUDE_FILES:
+                continue
+            if any(part in EXCLUDE_DIRS for part in file_path.parts):
+                continue
+            files_to_process.append(file_path)
     
     if not files_to_process:
         print("⚠ No markdown files found to process!")
