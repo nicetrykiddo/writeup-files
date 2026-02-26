@@ -7,8 +7,15 @@ Handles: YAML front matter, image syntax, tags, and copies images
 import os
 import re
 import shutil
+import argparse
 from datetime import datetime
 from pathlib import Path
+
+# Optional YAML parsing for strict detection/formatting
+try:
+    import yaml
+except Exception:
+    yaml = None
 
 # Configuration
 SOURCE_DIR = Path(".")  # Root of writeups repo
@@ -38,6 +45,73 @@ def extract_obsidian_tags(content):
             tags.extend([tag.strip('#') for tag in line.split() if tag.startswith('#')])
     
     return tags
+
+
+def detect_yaml_frontmatter(content):
+    """Detect YAML frontmatter at the start of a file.
+
+    Returns (has_frontmatter: bool, frontmatter_text: str or None, parsed: dict or None)
+    Detection rules:
+    - Must start with a line containing only '---' (allowing leading BOM)
+    - A closing '---' or '...' must appear on its own line later
+    - If PyYAML is available, the block must parse as YAML (mapping or null)
+    """
+    if not content:
+        return False, None, None
+
+    # Handle optional UTF-8 BOM
+    if content.startswith('\ufeff'):
+        content = content[1:]
+
+    # Must begin with '---' on the very first non-empty line
+    lines = content.splitlines()
+    if not lines:
+        return False, None, None
+    if not re.match(r'^---\s*$', lines[0]):
+        return False, None, None
+
+    # Find closing delimiter
+    for idx in range(1, len(lines)):
+        if re.match(r'^(---|\.{3})\s*$', lines[idx]):
+            fm_text = '\n'.join(lines[1:idx])
+            # If yaml available, try parsing to avoid false positives
+            if yaml:
+                try:
+                    parsed = yaml.safe_load(fm_text)
+                    # Parsed YAML mapping (or None) is acceptable
+                    if isinstance(parsed, (dict, type(None))):
+                        return True, fm_text, parsed
+                    else:
+                        return False, None, None
+                except Exception:
+                    return False, None, None
+            else:
+                # Fallback heuristic: require at least one key:value pattern
+                if re.search(r'^[\w"\']+\s*:\s*', fm_text, re.M):
+                    return True, fm_text, None
+                return False, None, None
+
+    return False, None, None
+
+
+def split_frontmatter(content):
+    """Return (frontmatter_block, body). frontmatter_block includes the opening/closing delimiters if present."""
+    if not content:
+        return None, ''
+    if content.startswith('\ufeff'):
+        content = content[1:]
+    lines = content.splitlines(True)  # keep line endings
+    if not lines or not re.match(r'^---\s*\n$', lines[0]):
+        return None, content
+
+    # find closing delimiter line
+    for idx in range(1, len(lines)):
+        if re.match(r'^(---|\.{3})\s*\n$', lines[idx]):
+            fm_block = ''.join(lines[: idx + 1])
+            body = ''.join(lines[idx + 1 :])
+            return fm_block, body
+
+    return None, content
 
 
 def convert_obsidian_images(content, source_file, post_slug):
@@ -93,15 +167,42 @@ def create_yaml_frontmatter(title, tags, date=None):
         categories.append("TryHackMe")
     elif "hackthebox" in title.lower() or "htb" in tags:
         categories.append("HackTheBox")
-    
-    frontmatter = f"""---
-title: "{title}"
-date: {date}
-categories: {categories}
-tags: {tags}
----
+    # Ensure tags and categories are lists of strings
+    tags = [str(t) for t in tags]
+    categories = [str(c) for c in categories]
 
-"""
+    # Prefer using PyYAML if available to create valid YAML. Fall back to inline lists.
+    fm_dict = {
+        'title': title,
+        'date': date,
+        'categories': categories,
+        'tags': tags,
+    }
+
+    if yaml:
+        # Use flow style for lists to match desired `[a, b]` formatting
+        try:
+            dumped = yaml.safe_dump(fm_dict, default_flow_style=True, sort_keys=False)
+            frontmatter = f"---\n{dumped}---\n\n"
+            return frontmatter
+        except Exception:
+            pass
+
+    # Fallback formatting (inline lists)
+    def _q(s):
+        return '"' + s.replace('"', '\\"') + '"'
+
+    categories_str = '[' + ', '.join([_q(c) for c in categories]) + ']'
+    tags_str = '[' + ', '.join([_q(t) for t in tags]) + ']'
+
+    frontmatter = (
+        '---\n'
+        f'title: "{title}"\n'
+        f'date: {date}\n'
+        f'categories: {categories_str}\n'
+        f'tags: {tags_str}\n'
+        '---\n\n'
+    )
     return frontmatter
 
 
@@ -113,21 +214,27 @@ def slugify(text):
     return text.strip('-')
 
 
-def process_markdown_file(file_path):
+def process_markdown_file(file_path, force=False):
     """Convert a single markdown file from Obsidian to Jekyll format"""
     print(f"\nProcessing: {file_path}")
     
     with open(file_path, 'r', encoding='utf-8') as f:
         content = f.read()
-    
-    # Extract Obsidian tags
-    obsidian_tags = extract_obsidian_tags(content)
-    
-    # Remove Obsidian tag lines from content
-    lines = content.split('\n')
+    # Detect existing YAML frontmatter (on original content)
+    has_fm, fm_text, parsed_fm = detect_yaml_frontmatter(content)
+    if has_fm:
+        fm_block, body = split_frontmatter(content)
+    else:
+        fm_block, body = None, content
+
+    # Extract Obsidian tags from the body (not from frontmatter)
+    obsidian_tags = extract_obsidian_tags(body)
+
+    # Remove Obsidian tag lines from body
+    lines = body.split('\n')
     cleaned_lines = []
     skip_next_hr = False
-    
+
     for i, line in enumerate(lines):
         stripped = line.strip()
         # Skip tag lines at the top
@@ -139,28 +246,34 @@ def process_markdown_file(file_path):
             skip_next_hr = False
             continue
         cleaned_lines.append(line)
-    
-    content = '\n'.join(cleaned_lines).strip()
-    
-    # Extract title (first heading or filename)
-    title_match = re.search(r'^#\s+(.+)$', content, re.MULTILINE)
-    if title_match:
-        title = title_match.group(1).strip()
+
+    body = '\n'.join(cleaned_lines).strip()
+
+    # Determine title: prefer frontmatter title if present, else first heading or filename
+    if has_fm and parsed_fm and isinstance(parsed_fm, dict) and 'title' in parsed_fm:
+        title = str(parsed_fm['title'])
     else:
-        title = file_path.stem.replace('-', ' ').title()
+        title_match = re.search(r'^#\s+(.+)$', body, re.MULTILINE)
+        if title_match:
+            title = title_match.group(1).strip()
+        else:
+            title = file_path.stem.replace('-', ' ').title()
     
     # Create slug from the actual filename (not title)
     # This ensures image folder matches the markdown filename
     post_slug = slugify(file_path.stem)
     
-    # Convert images
-    content = convert_obsidian_images(content, file_path, post_slug)
-    
-    # Generate front matter
-    frontmatter = create_yaml_frontmatter(title, obsidian_tags)
-    
-    # Combine front matter + content
-    final_content = frontmatter + content
+    # Convert images in the body
+    converted_body = convert_obsidian_images(body, file_path, post_slug)
+
+    # Decide frontmatter handling
+    if fm_block and not force:
+        # Keep user's frontmatter, don't overwrite
+        final_content = fm_block + converted_body
+    else:
+        # Generate frontmatter (either because none existed or force=True)
+        frontmatter = create_yaml_frontmatter(title, obsidian_tags)
+        final_content = frontmatter + converted_body
     
     # Create output filename (Jekyll naming: YYYY-MM-DD-title.md)
     date_prefix = datetime.now().strftime("%Y-%m-%d")
@@ -205,9 +318,13 @@ def main():
     
     # Process each file
     converted_count = 0
+    parser = argparse.ArgumentParser(description='Convert Obsidian markdown to Chirpy Jekyll')
+    parser.add_argument('--force', action='store_true', help='Overwrite existing frontmatter')
+    args = parser.parse_args()
+
     for file_path in files_to_process:
         try:
-            process_markdown_file(file_path)
+            process_markdown_file(file_path, force=args.force)
             converted_count += 1
         except Exception as e:
             print(f"  ✗ Error processing {file_path}: {e}")

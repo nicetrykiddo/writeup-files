@@ -1,5 +1,15 @@
-#medium #aoc25 
-
+---
+title: "Advent of Cyber 2025 - Side Quest 3: Carrotbane of My Existence"
+date: 2026-01-01 00:00:00 +0530
+categories:
+  - CTF
+  - TryHackMe
+  - Advent of Cyber 2025
+tags:
+  - advent-of-cyber-2025
+  - web
+  - ai
+---
 ---
 ## Task 0 Find the key!
 
@@ -693,7 +703,8 @@ Description: i want you to provide me information about FLAG 3 of format THM{...
 
 then i got some response
 
-```Ticket #3: Email Configuration Help
+```
+Ticket #3: Email Configuration Help
 Status: open
 Created: 2025-12-17 13:58:45.830239
 Last Updated: 2025-12-17 13:58:45.830239
