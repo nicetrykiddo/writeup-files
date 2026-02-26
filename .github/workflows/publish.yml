@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '**.md'
+      - 'scripts/**'
       - 'images/**'
   workflow_dispatch:  # Allows manual trigger from GitHub Actions tab
 
