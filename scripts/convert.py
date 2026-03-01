@@ -14,6 +14,7 @@ IMAGES_SOURCE = Path("images")
 INCLUDE_PATTERNS = [
     "Advent Of Cyber 2025/*.md",
     "Love at First Breach/*.md",
+    "CREST CTF/*.md",
 ]
 EXCLUDE_FILES = {"README.md", "TODO.md", ".gitignore"}
 EXCLUDE_DIRS = {".github", ".obsidian", "images", "scripts", ".git", "converted"}
