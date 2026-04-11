@@ -40,10 +40,16 @@ jobs:
       - name: Copy converted files
         run: |
           mkdir -p jekyll-repo/_posts
-          cp -r converted/_posts/* jekyll-repo/_posts/
+          if [ -d "converted/_posts" ]; then
+            cp -a converted/_posts/. jekyll-repo/_posts/
+          fi
           mkdir -p jekyll-repo/assets/img/posts
           if [ -d "converted/assets/img/posts" ]; then
-            cp -r converted/assets/img/posts/* jekyll-repo/assets/img/posts/
+            cp -a converted/assets/img/posts/. jekyll-repo/assets/img/posts/
+          fi
+          mkdir -p jekyll-repo/assets/files/posts
+          if [ -d "converted/assets/files/posts" ]; then
+            cp -a converted/assets/files/posts/. jekyll-repo/assets/files/posts/
           fi
       
       - name: Commit and push to Jekyll repo

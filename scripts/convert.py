@@ -11,10 +11,10 @@ OUTPUT_POSTS = OUTPUT_DIR / "_posts"
 OUTPUT_IMAGES = OUTPUT_DIR / "assets" / "img" / "posts"
 OUTPUT_FILES = OUTPUT_DIR / "assets" / "files" / "posts"
 IMAGES_SOURCE = Path("images")
-INCLUDE_PATTERNS = [
-    "Advent Of Cyber 2025/*.md",
-    "Love at First Breach/*.md",
-    "CREST CTF/*.md",
+CONTENT_ROOTS = [
+    Path("CTFs"),
+    Path("HackTheBox"),
+    Path("TryHackMe"),
 ]
 EXCLUDE_FILES = {"README.md", "TODO.md", ".gitignore"}
 EXCLUDE_DIRS = {".github", ".obsidian", "images", "scripts", ".git", "converted"}
@@ -37,8 +37,10 @@ def anchor_slugify(text: str) -> str:
 def collect_files() -> list[Path]:
     files: list[Path] = []
     seen: set[Path] = set()
-    for pattern in INCLUDE_PATTERNS:
-        for path in SOURCE_DIR.glob(pattern):
+    for root in CONTENT_ROOTS:
+        if not root.exists():
+            continue
+        for path in sorted(root.rglob("*.md")):
             if not path.is_file():
                 continue
             if path.name in EXCLUDE_FILES:
@@ -88,22 +90,17 @@ def parse_post_date(frontmatter: str | None, src: Path) -> str:
 
 def build_asset_index() -> dict[str, Path]:
     index: dict[str, Path] = {}
-    if IMAGES_SOURCE.exists():
-        for root, _, files in os.walk(IMAGES_SOURCE):
-            for filename in files:
-                lower = filename.lower()
-                if lower not in index:
-                    index[lower] = Path(root) / filename
-
-    for base in ("Advent Of Cyber 2025", "Love at First Breach"):
-        base_path = SOURCE_DIR / base
+    for base_path in (IMAGES_SOURCE, *CONTENT_ROOTS):
         if not base_path.exists():
             continue
         for root, _, files in os.walk(base_path):
             for filename in files:
+                source = Path(root) / filename
+                if source.suffix.lower() not in MEDIA_EXTENSIONS:
+                    continue
                 lower = filename.lower()
                 if lower not in index:
-                    index[lower] = Path(root) / filename
+                    index[lower] = source
     return index
 
 
