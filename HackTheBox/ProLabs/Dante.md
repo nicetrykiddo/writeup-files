@@ -78,7 +78,7 @@ Nmap done: 1 IP address (1 host up) scanned in 221.62 seconds
 `DANTE{Y0u_Cant_G3t_at_m3_br0!}`
 
 # It's easier this way - 10.10.110.100
-since we know the web app is running on [http://10.10.110.100:65000](http://10.10.110.100:65000/wordpress/) we would first like to scan the ftp server since we can analyse it faster
+since we know the web app is running on `http://10.10.110.100:65000/wordpress/` we would first like to scan the ftp server since we can analyse it faster
 
 `set ftp:passive-mode no` for `lftp`
 
